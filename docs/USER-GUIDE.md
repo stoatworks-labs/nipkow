@@ -5,9 +5,12 @@
 > flickers in saturated red over most of the field on bright clips, past the line WCAG 2.x
 > draws for red flashes, and some settings make it flash harder or over the whole frame
 > (Frame Fill, a higher Lamp, a Picture Rate near 5 or 8, a shorter Persistence, Sync Free).
-> Flicker like this can trigger seizures in people with photosensitive epilepsy. **Turning
-> Persistence up calms it**: at 1 s nothing measured crosses the line except a Picture Rate of
-> 4 to 7. See [Flashing, and keeping it safe](#flashing-and-keeping-it-safe) before you put it
+> On white the defaults measure **3.0 red flashes a second** over a large area, past the
+> guidance's three. Flicker like this can trigger seizures in people with photosensitive
+> epilepsy. **For a show, start from one of the five presets in Resolume's preset menu, not
+> from the defaults**: each keeps Persistence at 0.6 s or more and measures at most half a
+> flash a second ([Presets](#presets-in-resolumes-preset-menu)). **Turning Persistence up
+> calms it**: at 1 s nothing measured crosses the line except a Picture Rate of 4 to 7. See [Flashing, and keeping it safe](#flashing-and-keeping-it-safe) before you put it
 > in front of an audience.
 
 Nipkow is **Baird's 30-line mechanical television looking at your clip, for
@@ -43,21 +46,24 @@ bottom](hero.png)
 frame. Right: SW Nipkow on its defaults, eight seconds in, cropped to the field. Rendered by
 the offline harness rather than captured from Resolume.*
 
-> **Before you rely on this:** this is **v0.1.0**, the first release, and early days. The
+> **Before you rely on this:** this is **v0.1.1**, and early days. The
 > televisor is measured, not just asserted. An offline harness drives the plugin's own code on
 > an Apple Silicon Mac's GPU, at two sizes, and again on Apple's software renderer. Read off
 > the picture, each scanned line sits at the spiral's radius to within **0.008 px**, every
 > line's brightness falls as **1/r** to **2e-7**, and a free-running receiver's picture drifts
 > **N × speed error × picture rate** lines a second to **1e-6** of a line. The phonic wheel
 > hunts at the linearised swing equation's frequency to **1.2e-4** and locks where the equation
-> says to **4e-4**. Twenty-four deliberately wrong models and fifty-one one-character sabotages
-> of its code are all caught, and every control changes the picture.
+> says to **4e-4**. Twenty-six deliberately wrong models and fifty-three one-character
+> sabotages of its code are all caught, and every control changes the picture.
 >
-> In Resolume Arena 7.29.0 on a Mac it loaded with every control as declared, and every
-> control changed Arena's picture over a still test card. On Windows, in Arena 7.27.1 on software rendering with no GPU, it loaded
-> and registered with every control as declared, and nine of its eleven controls changed
-> Arena's picture; the automated check couldn't judge the other two (Speed and Persistence),
-> and both changed the picture on the Mac. But it hasn't been
+> In Resolume Arena 7.29 on a Mac, v0.1.1 loaded and Arena listed and recalled all five of its
+> presets exactly, each drawn as a still on a test picture; nobody has watched them moving.
+> v0.1.1 on Windows: WINDOWS_PENDING. v0.1.0 loaded in Arena 7.29.0 on a Mac with every
+> control as declared, and every control changed Arena's picture over a still test card; on
+> Windows, in Arena 7.27.1 on software rendering with no GPU, v0.1.0 loaded and registered
+> with every control as declared, and nine of its eleven controls changed Arena's picture
+> (the automated check couldn't judge Speed and Persistence, and both changed the picture on
+> the Mac). But it hasn't been
 > through a show, and **it has never been compared with a real Televisor.** The amplifier's
 > single pole, the lamp's source resistance, the wheel's 1.5 Hz and 1 s, and where on the plate
 > a starved glow sits are **chosen**, not measured. **Try it on a spare layer first**, and
@@ -163,12 +169,15 @@ Measured from the plugin's own output, two ways (everything else at the defaults
 | Persistence 0.6 s, on white | 0% | 0.5 |
 | Persistence 1 s, on every source above, at any Lamp | 0% (Lamp 30 mA on white: 15%) | 0.5 |
 | **Persistence 1 s, Picture Rate 4 to 7**, on white | **47–70%** | 0.5 |
+| Any of the five [presets](#presets-in-resolumes-preset-menu), on white and the card (Baird); on white with Frame Fill | 0% | 0.5 |
 
 The general (brightness) threshold is crossed only where the table says so: at the defaults
 the light swings by less than a tenth of white.
 
 What keeps it within the guidance:
 
+- **Start from a preset, not the defaults.** Every one of the five in Resolume's preset menu
+  keeps Persistence at 0.6 s or more and stayed under the line.
 - **Turn Persistence up.** 0.2 s or more kept Resolume's brightest demo clip under the line,
   0.6 s or more kept white under, and at 1 s nothing measured crossed it except a Picture Rate
   of 4 to 7.
@@ -246,6 +255,9 @@ until you press Start.
   whole frame, which no Televisor did.
 - **Mix**: from the clip (0) to the televisor (1). At 1 the output is opaque: the receiver
   paints the whole frame, and a transparent part of the clip is black to the transmitter.
+  From v0.1.1 a soft or half-transparent edge sends its own brightness times its
+  transparency; v0.1.0 read Resolume's colour the wrong way and drew such edges too dark (a
+  50% grey edge 15% of peak too dark). Opaque clips look exactly as they did.
 
 ---
 
@@ -263,6 +275,38 @@ until you press Start.
   the middle of the plate, and the bright parts strike the lamp.
 - **A finer standard.** Lines 60 or 120 for a finer picture with the same taper and glow.
 - **Fade the televisor in.** Mix from 0 to 1 over a phrase.
+
+---
+
+## Presets in Resolume's preset menu
+
+From v0.1.1 Resolume's own preset menu, the dropdown at the top of the effect's panel, has
+five presets. They live only in that menu: SW Nipkow has no Preset control of its own.
+
+- **Calm Televisor**: the 30-line standard as the defaults have it (12½ pictures, the drum,
+  9 kHz, 10.1 mA, the hunting wheel 0.5% fast), with Persistence at 1 s.
+- **Narrow Channel**: the same with the amplifier cut to 4 kHz, so every edge smears further
+  up its line.
+- **Locked Studio**: 30 lines with a 40 kHz channel, Lamp 12 mA, Sync Locked, no speed error
+  and Persistence 0.8 s: a sharp, still picture.
+- **Sixty-Line Disc**: 60 lines scanned by a disc, 40 kHz, Lamp 12 mA, Sync Locked,
+  Persistence 1 s.
+- **High Definition 120**: 120 lines at 25 pictures a second, the drum, 40 kHz, Lamp 12 mA,
+  Sync Locked, Persistence 0.6 s.
+
+**They flash far less than the defaults.** Each keeps Persistence at 0.6 s or more. Each
+measured at most half a red flash a second over any large area and 0.5 Hz over the whole
+field (the screen lighting once at start-up), on white and the harness's card in the Baird
+frame and on white with Frame on Fill, against 3.0 a second for the defaults on white. **For a
+show, start from a preset, not from the defaults.**
+
+There's nothing to install. The first time Arena or Avenue loads SW Nipkow, it writes them into
+`Documents/Resolume Arena/Presets/Video Effects/SW Nipkow/` (Avenue's own folders in Avenue)
+before Resolume reads that folder, so they're there on the first launch. The presets leave
+**Framing**, **Frame**, **Mix** and Arena's own Opacity alone. The plugin only replaces a
+preset it wrote and you haven't changed: edit one and yours stays, delete one and it stays
+gone. Delete the whole folder to get them all back. Set `STOATWORKS_ARENA_PRESETS=off` to stop
+it writing anything. In any other host it writes no presets.
 
 ---
 
@@ -290,11 +334,14 @@ running for days gives the same pictures as one just started. Nothing is random.
 ## Performance
 
 On the Mac it was measured on (Apple Silicon, shared with other builds), at the defaults over
-the harness's card: GPU time about **0.43 ms** a frame at 720p, **0.87 ms** at 1080p and
-**3.17 ms** at 4K; the CPU's time in the plugin (the signal chain, and the read-back, which
-waits for the GPU) **0.45 ms**, **0.76 ms** and **2.65 ms**. Other runs on the same machine read
-0.72 to 0.87 ms GPU at 1080p. Another GPU will differ, and nothing has been timed inside
-Resolume.
+the harness's card, for v0.1.1: GPU time about **0.43 ms** a frame at 720p, **0.85 ms** at
+1080p and **2.97 ms** at 4K; the CPU's time in the plugin (the signal chain, and the read-back,
+which waits for the GPU) **0.44 ms**, **0.74 ms** and **2.51 ms**. Other runs on the same
+machine read 0.72 to 0.87 ms GPU at 1080p. Another GPU will differ, and nothing has been timed
+inside Resolume.
+
+**Without a GPU it is slow.** On Apple's software renderer a 1080p frame took about 560 ms at
+the defaults and up to about 8.3 s. The cost is bounded, but it won't keep up in real time.
 
 ---
 
@@ -314,7 +361,13 @@ Resolume.
   harder and can keep it swinging (see [Known limits](#known-limits)).
 - **The picture rolls and won't stop.** Sync is Free: set it to Hunting or Locked, or Speed to
   0 for a picture that holds.
-- **It flickers.** It's meant to, at 12½ Hz. Turn Persistence up.
+- **It flickers.** It's meant to, at 12½ Hz. Turn Persistence up, or start from one of the
+  [presets](#presets-in-resolumes-preset-menu).
+- **The disc turns too fast while a panel is open, or the preview doesn't match the output.**
+  From v0.1.1 it shouldn't. Arena draws each frame again for the preview, the output and
+  thumbnails, and each of those used to turn the disc and fade the screen, so v0.1.0 ran two
+  to three times too fast. If you still see it, it's a bug worth reporting, with the host and
+  version.
 - **Moving things smear.** Persistence is long. Turn it down (and mind the flicker).
 - **It's red.** That's the neon lamp's colour, as a Televisor's was. Only the clip's
   brightness reaches the lamp.
@@ -355,12 +408,13 @@ Resolume.
 - **Left out:** the eye, the amplifier's low-frequency cut and peaking, the statistical
   striking lag, the wheel's impulse shape and the motor's torque ripple, the graduated end
   holes, the radio path, and sound.
-- **Resolume's alpha.** The plugin treats a clip's colour as straight alpha, which is what
-  Arena's DXV demo clips decode to; whether Resolume hands an effect premultiplied colour has
-  not been checked.
-- **Tried in Resolume on a still test card only.** It loads and renders in Resolume Arena 7.29.0 on a Mac and
-  7.27.1 on Windows (software rendering, no GPU). It hasn't been through a show,
-  with real footage, or timed inside Resolume.
+- **Tried in Resolume on a still test card only.** v0.1.0 loaded and rendered in Resolume
+  Arena 7.29.0 on a Mac and 7.27.1 on Windows (software rendering, no GPU); v0.1.1 loaded in
+  Arena 7.29 on a Mac, where its presets were listed, recalled and drawn as stills (v0.1.1 on
+  Windows: WINDOWS_PENDING). It hasn't been through a show, with real footage, or timed inside
+  Resolume, and the presets have never been watched moving.
+- **Slow without a GPU.** On a software renderer a 1080p frame takes about half a second at
+  the defaults and up to about 8 s.
 - **Other GPUs.** It has run on one Apple GPU and Apple's software renderer only.
 
 ---

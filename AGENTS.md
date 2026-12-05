@@ -54,7 +54,10 @@ Neighbours not duplicated: `old-cathode` (an electronic signal path and a CRT), 
 - **The display**: A × π r_c / (τ L_ref), L_ref = 20 mA, so a lamp held at 20 mA averages 0.5
   linear at the centre radius. `--colour` measures it.
 - **Output alpha = mix(α, 1, Mix)**: the receiver paints the whole frame. The clip's light is
-  weighted by α (straight alpha: Arena's DXV clips decode straight, as intensifier measured).
+  weighted by α. **From v0.1.1 the host's colour is premultiplied**: the table pass divides it
+  by α before decoding and weights by α once (v0.1.0 read it straight, as Arena's DXV clips
+  decode, and a 50% grey soft edge came out 15% of peak too dark). Opaque clips are byte
+  identical.
 - **The clock, and why it cannot overflow.** The host's time is read in double (ferrofluid's
   seconds/milliseconds vote, fountain's offline fallback); Δt is the difference of two whole
   microsecond counts, clamped to [0, 0.1 s]; a paused host runs the last non-zero interval.
@@ -75,8 +78,8 @@ Neighbours not duplicated: `old-cathode` (an electronic signal path and a CRT), 
   strip is black in eight clips; Ethnik2 the median at 0.91). The rest of the defaults are the
   standard (30 lines, 12½ pictures, the drum, 9 kHz) or chosen (Speed +0.5%, Persistence 0.1 s,
   which flickers past WCAG's red-flash line: below).
-- **No OpenFX port and no presets.** CI and release workflows (xenon's) since the repo went
-  public for v0.1.0.
+- **No OpenFX port.** Five Arena-native presets from v0.1.1 (below). CI and release
+  workflows (xenon's) since the repo went public for v0.1.0.
 
 ## Flashing: what crosses WCAG's lines, and why the default stays
 
@@ -100,6 +103,50 @@ crosses at any Lamp (30 mA on white 14.7%) except Picture Rate 4–7 on white (4
 let's put a warning in the videos and descriptions". So the README opens with a
 photosensitivity warning and a Flashing table, and so must the guide, the demo, the video, the
 reel and their copy. Don't change a model or a default for flash safety.
+
+## v0.1.1 (5 December 2026)
+
+- **The repeat guard** (0.0005 s, 8 in a row). Resolume draws each instant two or more times
+  (preview, output, thumbnails) with SetTime repeating the same time, and v0.1.0 ran the
+  apparatus on every draw: the disc turned two to three times too fast and the screen faded
+  early. A draw whose host time moved by less than 0.0005 s (and not backwards) now redraws
+  the composite from the last screen and touches no clock state; at another raster (a
+  thumbnail) it carries the screen over as a resize would, with no time run. More than eight
+  in a row is a stopped clock, and every draw after that runs the last real frame's length
+  again. `render()` (the composite) is split from `runApparatus()`.
+- **Premultiplied input** (above).
+- **GLState** saves and restores the program, textures on units 0-1, draw and read
+  framebuffers, the renderbuffer and the blend equation; InitGL and DeInitGL are guarded.
+- **Diag** makes its log folder with mkdir(2), not `mkdir -p` through a shell (3-8 ms, and a
+  quote in the path broke it).
+- **nktest**: `--repeat N` (every frame drawn N times at the same host time; a bare
+  `--repeat` is the check); the checks `--repeat` and `--construct`; `--glstate` rewritten
+  against a host with its own state everywhere; `--alpha` on a premultiplied card. Two
+  negative controls and two mutants (below); verify.sh's "Repeat draws". 17 checks.
+- **Arena-native presets**: Calm Televisor, Narrow Channel, Locked Studio, Sixty-Line Disc,
+  High Definition 120, in `presets/arena.json`, Arena-only (no Preset control). `keep` is
+  Framing, Frame, Mix and Arena's Opacity. Workflow: edit `presets/arena.json`, then run
+  `arena_presets.py build <repo>` from
+  `~/Projects/infrastructure/stoatworks-backend/resolume-presets` to write
+  `presets/arena/**.xml`; `cmake/ArenaPresets.cmake` compiles them in; verify.sh's "Arena
+  presets" step checks they are current; `arena_presets.py harvest` re-reads the control list
+  from a running Arena into `presets/arena-schema.json`. Inside Arena or Avenue the first
+  instance writes them into `Documents/Resolume <Edition>/Presets/Video Effects/SW Nipkow/`
+  under a ledger keyed NK01 (`STOATWORKS_ARENA_PRESETS=off` stops it); in any other host it
+  writes nothing. Never write "touches no disk" without "outside Resolume".
+- **Flashing, measured per preset** (`flash.py`'s method: 640×360, 60 fps, 6 s, per area and
+  full field): the defaults on white read 3.0/s red per area (over the line); every preset
+  reads at most 0.5/s per area and 0.5 Hz full-field (the screen lighting once at start-up),
+  on white and the card in the Baird frame and on white with Frame Fill, and 0% of the worst
+  window's pixels over 3/s, because each keeps Persistence at 0.6 s or more. Docs tell a show
+  to start from a preset, not the defaults; the defaults stay (Allan, 2026-11-18).
+- **Software renderer cost**, left as is: about 560 ms a frame at 1080p at the defaults on
+  Apple's software renderer, about 8.3 s at worst. Bounded, but slow.
+- **Demo**: shaders and wasm rebuilt; the wasm leaves out `ArenaPresets.cpp`
+  (`check_shaders.py` skips it) and the install call is guarded under `__EMSCRIPTEN__`.
+- **In Arena** (7.29, macOS, over its REST API): loaded; all five presets listed and recalled
+  exactly; each drawn as a still on a test picture. No more than that: never watched moving,
+  the repeat fix not timed inside Arena. v0.1.1 on Windows: WINDOWS_PENDING.
 
 ## Changes from the spec's first draft
 
@@ -192,14 +239,26 @@ Each was made in the spec as well.
     `/usr/bin/cc` needs `-lc++`.
 11. **The FFGL SDK warns** (FFGLUtilities.cpp); verify.sh ignores warnings under external/ffgl
     only.
+12. **A harness option sharing its name with a check must not swallow the next argument.**
+    `--repeat N` is the option and a bare `--repeat` the check: main.cpp takes the next
+    argument only when it starts with a digit.
+13. **`tools/clips.py` feeds Arena's clips straight, not premultiplied** as Resolume hands
+    them. The alpha check on them still passes because it tests only the output's alpha and
+    the colour under alpha 0, neither of which the premultiplication changes.
+14. **Never start a thread from a plugin constructor or a static**: dlclose holds dyld's
+    loader lock. Slow one-time work goes in the first InitGL. `--construct` holds the constructor under 1 ms and checks it makes no log
+    folder.
 
 ## Verified, and assumed
 
 Verified, by `OXBOW=... tools/verify.sh` on 16 November 2026 (numbers in README's Status):
 every check at 1280×720 and 320×180 on this Mac's GPU and again on Apple's software renderer
 at 320×180 (and `--arc` there at 1280×720, in mutate.sh's run of the unmutated copy); the
-alpha decision on two of Arena's clips; the pipe; the 24 negative controls and 51 mutants; the sweep, with and without context; the bundle universal, signed ad hoc, read and
-rendered by oxbow.
+alpha decision on two of Arena's clips; the pipe; the 24 negative controls and 51 mutants; the
+sweep, with and without context; the bundle universal, signed ad hoc, read and rendered by
+oxbow. Again for v0.1.1 on 5 December 2026: all 17 checks on both rasters and the software
+renderer, "Repeat draws", the 26 negative controls and 53 mutants, the sweep, "Arena presets",
+all green.
 
 The claims and their tolerances (each from first principles, never fitted to this Mac):
 
@@ -232,6 +291,9 @@ The claims and their tolerances (each from first principles, never fitted to thi
   the wheel 2 A δ (ωt/2 + 1), A the swing and δ the runs' pull difference, both read off the
   runs; the lamp and samples exact.
 - **`--clock`, `--glstate`**: exact.
+- **`--repeat`**: bit-exact, and the samples run equal; the stopped clock's count exact (12 of
+  20 draws).
+- **`--construct`**: the constructor under 1 ms; the rest yes or no.
 - **`--geometry`**: conversions 1e-6 (float), the disc 1e-12, the amplifier's step 1e-5, the
   lamp on black one sample, the strike within its sample 1e-9 s (the light stored in float).
 
@@ -253,8 +315,12 @@ own grabs; Persistence barely changes a still's mean). Re-gated on the v0.1.0 re
 zip (its DLL differs by hash from the dispatch build): 9/0/0 again, 11 live (Persistence live
 at 1.09 levels averaged), Speed inconclusive.
 
-Not done: a show; presets; an OpenFX port; looking at the demo clips in a show rather than as
-numbers.
+v0.1.1 (December 2026): Arena 7.29 on this Mac loaded it over its REST API, listed and
+recalled every preset exactly, and drew each as a still on a test picture; no more than that.
+v0.1.1 on Windows: WINDOWS_PENDING.
+
+Not done: a show; watching the presets move; timing the repeat fix inside Arena; an OpenFX
+port; looking at the demo clips in a show rather than as numbers.
 
 ## Would this hold on another rasteriser, at another raster?
 
@@ -265,7 +331,7 @@ One line per check. Apple's software renderer at 320×180 passes every one of th
   holds wherever the exposure pass's `precise` is honoured (it is in GLSL 4.00).
 - `--arc`: in pixels and table cells, scaled to the raster (0.36% at 720p, 1.2% at 180p). It
   held on the software renderer only once the table pass stopped calling its sin (trap 4);
-  a GPU whose sin is as loose would fail it at 720p (mutant 51 is that case).
+  a GPU whose sin is as loose would fail it at 720p (mutant 53, the `sw:` one, is that case).
 - `--dwell`: 1e-5 is float arithmetic per pixel, raster-free; the length's thousandth of a
   pixel is the raster's.
 - `--slip`: half a pixel at the raster checked.
@@ -282,10 +348,12 @@ One line per check. Apple's software renderer at 320×180 passes every one of th
 - `--resize`: only 1280×720 → 320×180; its wheel bound is read off the run.
 - `--clock`: the plugin against itself under two clocks in one context.
 - `--glstate`: whatever the driver reports.
+- `--repeat`: the plugin against itself, bit for bit, on one driver.
+- `--construct`: a fresh process; timings in microseconds against a 1 ms limit.
 
 ## The negative controls and mutants
 
-`nktest --negative`, each wrong model required to fail (checks failed of those run), all 24
+`nktest --negative`, each wrong model required to fail (checks failed of those run), all 26
 caught:
 
 | check | wrong model | failed |
@@ -314,8 +382,10 @@ caught:
 | resize | a new raster puts the lamp out | 1 |
 | clock | the host's clock read in single precision | 6 |
 | glstate | the host's GL state not put back | 2 |
+| alpha | the host's premultiplied colour read as straight | 2 |
+| repeat | a repeat draw of the same instant runs the apparatus again | 2 |
 
-`tools/mutate.sh`, 51 one-character mutants, each built arm64 and run at 320×180 under a 600 s
+`tools/mutate.sh`, 53 one-character mutants, each built arm64 and run at 320×180 under a 600 s
 alarm, all caught. One runs on Apple's software renderer at 1280×720 (`sw:--arc@1280x720`):
 the disc's height through the built-in sin again (`sine(` → `sin (`) reads the arcs +1.108% and
 +1.106% long against a 0.37% tolerance. On the GPU, whose sin is good, the same mutant would
@@ -323,8 +393,8 @@ rightly pass. Tried and not shipped: the series' cube twice too strong (`q / 6.0
 passes `--spiral` at 320×180, the check it was aimed at. It moves a sample at most 0.07 holes at
 the edge of the 30-line field (0.16 px at 320×180; 0.28 holes at 8 lines), and was not tried
 against the other checks: the series' coefficients rest on the probe, not on the harness. GLSL: the luminance weights summing to 1.1, the clip decoded at gamma 2.5,
-the glow's extent from the light (`--lamp`); the light divided by α, the screen transparent
-(`--alpha`); line k exploring line k + 1, the aperture a hole wide on one side, the pixel's
+the glow's extent from the light (`--lamp`); the light divided by α, the host's premultiplied
+colour multiplied by α again rather than divided, the screen transparent (`--alpha`); line k exploring line k + 1, the aperture a hole wide on one side, the pixel's
 angle ×1.5, every hole half a hole in, hole k a line late (`--spiral`); the drum's line 8N/3
 long, the disc's arc bowed three times (`--arc`); the entry ramp three times steep, the ramp's
 integral past the hole, the window's near edge a hole off, the footprint's width and its
@@ -340,7 +410,8 @@ time a tenth (`--rate`); the screen's decay growing, the persistence weights' st
 range high × low (`--bandwidth`); the wheel's stiffness, the pull from the lit share alone,
 the sync's current added to the pull, the damping driving the swing, the teeth 1.5 a picture
 (`--hunting`); the receiver's phase a line a sample (`--dwell`); a linear control's range
-high + low (`--slip`); the clock-unit fallback upside down (`--clock`).
+high + low (`--slip`); the repeat guard inverted, the stopped clock never counted
+(`--repeat`); the clock-unit fallback upside down (`--clock`).
 
 ## The sweep's honest list
 
@@ -426,7 +497,8 @@ route: the zone is at Cloudflare's 100 custom domains, so `nipkow-demo` is a pro
   The sources say it is taller and dimmer on the outer side (with a drum transmitter) and
   drifts vertically, stepping one line sideways a slipped tooth. IDEAS.md was read-only to
   this build; correcting it is yours.
-- **Straight or premultiplied alpha in Resolume's pipeline?** As intensifier's question.
+- ~~Straight or premultiplied alpha in Resolume's pipeline?~~ Settled in v0.1.1: the host
+  hands an effect premultiplied colour, and the table pass reads it so.
 - **The glow's place on the plate** (centred) has no source; nor the amplifier's single pole,
   R = 10 kΩ, the wheel's 1.5 Hz and 1 s.
 - **Fill** stretches the field to the frame (the sector's outer corners overhang by up to 4%);

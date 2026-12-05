@@ -2,8 +2,8 @@
 
 > **AI-assisted project.** This codebase was created with [Claude](https://claude.com/claude-code)
 > (Anthropic), directed and reviewed by a human author. It has run in Resolume Arena on a Mac
-> and on Windows, over a still test card ([In Resolume](#in-resolume)), but never through a
-> show. What's measured is measured by an offline harness, `nktest`, that drives
+> and on Windows, over a still test card ([In Resolume](#in-resolume)), and Arena has listed and
+> recalled its presets through its REST API, but it has never been through a show. What's measured is measured by an offline harness, `nktest`, that drives
 > the real plugin class through the same `ProcessOpenGL` a host calls, in a headless GL
 > context on a synthetic clock, on this Mac's GPU at two rasters and on Apple's software
 > renderer. Read off the picture, each scanned line sits at the spiral's radius to within
@@ -11,7 +11,7 @@
 > the picture (to **0.009%**), every line's brightness falls as **1/r** to **2e-7**, and a
 > free-running receiver's picture drifts **N × speed error × f** lines a second to **1e-6** of
 > a line. The phonic wheel hunts at the linearised swing equation's frequency to **1.2e-4**
-> and locks where the equation says to **4e-4**. **24** deliberately wrong models and **51**
+> and locks where the equation says to **4e-4**. **26** deliberately wrong models and **53**
 > one-character mutants of the shipped code are all caught. The amplifier's single pole, the
 > lamp's source resistance, the wheel's 1.5 Hz and 1 s, and the glow's place on the plate are
 > **chosen**, not measured: see [Status](#status).
@@ -35,8 +35,12 @@ and every point flickers at 12½ Hz because it is lit once a picture.
 > **Photosensitivity warning.** SW Nipkow flickers, as a Baird televisor did. **At its
 > defaults** the picture flickers in saturated red 12½ times a second, over most of the field
 > on bright clips, past WCAG's red-flash threshold; some settings make it flash harder or over
-> the whole frame. Flicker like this can trigger seizures in people with photosensitive
-> epilepsy. Persistence turned up to 1 s calms it. See [Flashing](#flashing).
+> the whole frame. On white the defaults measure **3.0 red flashes a second** per area, over
+> the guidance's three. Flicker like this can trigger seizures in people with photosensitive
+> epilepsy. **For a show, start from one of the five presets in Resolume's preset menu, not
+> from the defaults**: each keeps Persistence at 0.6 s or more and measures at most half a
+> flash a second ([Presets](#presets-in-resolumes-preset-menu)). Persistence turned up to 1 s
+> calms it. See [Flashing](#flashing).
 
 <!-- downloads:start -->
 
@@ -97,7 +101,47 @@ out (the drive reaches zero), and it strikes again a formative lag later; the wh
 reference pull was set from the same clips.
 
 Over a transparent part of a clip the transmitter sees black; the receiver paints the whole
-frame, so the output is opaque at Mix 1.
+frame, so the output is opaque at Mix 1. From v0.1.1 a clip's colour is read as premultiplied,
+as Resolume hands it to an effect, so a soft or half-transparent edge sends its own light
+times its alpha: before, a 50% grey soft edge came through 15% of peak too dark. Opaque clips
+give exactly the pictures they did.
+
+From v0.1.1 the picture runs at its true picture rate under Arena. Arena draws each frame more
+than once (for the preview, the output and thumbnails), and each draw used to turn the disc
+and fade the screen, so the televisor ran two to three times too fast and the preview didn't
+match the output. A repeated draw of the same instant now shows the last screen and runs
+nothing. If the clock stands still for more than eight draws in a row, every draw after that
+turns the disc by the last real frame's length again, as a stopped host's did before.
+
+## Presets in Resolume's preset menu
+
+From v0.1.1 Resolume's own preset menu (the dropdown at the top of the effect's panel) has
+**five** presets. They are Arena-only: SW Nipkow has no Preset control of its own.
+
+- **Calm Televisor**: the 30-line standard as the defaults have it (12½ pictures, the drum,
+  9 kHz, 10.1 mA, the hunting wheel 0.5% fast), with Persistence at 1 s.
+- **Narrow Channel**: the same with the amplifier cut to 4 kHz, so every edge smears further
+  up its line.
+- **Locked Studio**: 30 lines with a 40 kHz channel, Lamp 12 mA, Sync Locked, no speed error
+  and Persistence 0.8 s: a sharp, still picture.
+- **Sixty-Line Disc**: 60 lines scanned by a disc, 40 kHz, Lamp 12 mA, Sync Locked,
+  Persistence 1 s.
+- **High Definition 120**: 120 lines at 25 pictures a second, the drum, 40 kHz, Lamp 12 mA,
+  Sync Locked, Persistence 0.6 s.
+
+**They flash far less than the defaults.** Each keeps Persistence at 0.6 s or more, and each
+measures at most half a red flash a second per area and 0.5 Hz over the whole field (the
+screen lighting once at start-up), on white and on the harness's card in the Baird frame,
+and on white with Frame on Fill; no pixel of the worst window flashes more than three times a
+second. The defaults measure 3.0 a second per area on white. **For a show, start from a
+preset, not from the defaults.**
+
+There's nothing to install. The first time Arena or Avenue loads SW Nipkow it writes them into
+`Documents/Resolume Arena/Presets/Video Effects/SW Nipkow/` (Avenue's own folders in Avenue)
+before Resolume reads that folder. The plugin only replaces a preset it wrote and you haven't
+edited: edit one and yours stays, delete one and it stays gone. Delete the folder to get them
+all back, or set `STOATWORKS_ARENA_PRESETS=off` to stop it writing anything. Outside Resolume
+it writes no presets. They leave **Framing**, **Frame**, **Mix** and Arena's own Opacity alone.
 
 ## Flashing
 
@@ -127,12 +171,14 @@ Baird televisor did; this section says where it is.
 | Persistence 0.6 s, on white | 0% | 0.5 |
 | Persistence 1 s, on every source above, at any Lamp | 0% (Lamp 30 mA on white: 15%) | 0.5 |
 | **Persistence 1 s, Picture Rate 4 to 7**, on white | **47–70%** | 0.5 |
+| Any of the five [presets](#presets-in-resolumes-preset-menu), on white and the card (Baird); on white with Frame Fill | 0% | 0.5 |
 
 The general (luminance) threshold is crossed only where the table says so: at the defaults the
 light swings by less than 0.1 of white. **To calm it, turn Persistence up**: 0.2 s or more
 keeps Resolume's brightest demo clip under WCAG's line, 0.6 s or more keeps white under, and at
 1 s nothing measured crosses except a Picture Rate of 4 to 7. Turning it down, Frame Fill, a
-higher Lamp, or a Picture Rate near 5 or 8 makes it worse.
+higher Lamp, or a Picture Rate near 5 or 8 makes it worse. **For a show, start from one of the
+presets** rather than the defaults.
 
 Measured with `nktest --pipe`, 6 s at 640×360 and 60 fps, two ways. **Per pixel**: each pixel's
 own series, counting its flashes in every one-second span, then the share of the worst window
@@ -144,14 +190,17 @@ understates what an eye sees across the field.
 
 ## Status
 
-**v0.1.0, released 18 November 2026.** A [user guide](https://stoatworks-labs.com/software/nipkow/guide/)
-covers every control, the flashing and the known limits.
+**v0.1.1**: the picture runs at its true rate under Arena (a repeated draw no longer turns the
+disc), soft and transparent edges are read as premultiplied, the host's GL state is put back
+in full, and five presets appear in Resolume's own preset menu. v0.1.0 was released on
+18 November 2026. A [user guide](https://stoatworks-labs.com/software/nipkow/guide/) covers
+every control, the presets, the flashing and the known limits.
 
 ### Measured offline, on macOS
 
 `tools/verify.sh` passes on this machine (Apple Silicon, macOS 26) against a fresh universal
-Release build (16 November 2026, and again on 18 November). Every picture check runs at **two rasters**, 1280×720 and
-320×180, and again on **Apple's software renderer** at 320×180. The numbers below are from
+Release build (16 November 2026, again on 18 November, and for v0.1.1 on 5 December 2026).
+Every picture check runs at **two rasters**, 1280×720 and 320×180, and again on **Apple's software renderer** at 320×180. The numbers below are from
 `nktest --all` on the same code (an arm64 build); where two are given, the first is 1280×720.
 
 | check | result |
@@ -166,28 +215,43 @@ Release build (16 November 2026, and again on 18 November). Every picture check 
 | `--flicker` | a pixel's exposure frame after frame against the closed form of its scans: worst **1.1e-6** at 60, 24 and 8 fps (tolerance 1e-5) |
 | `--rate` | 24, 30, 60 and 120 fps against 240 fps at 0.5–2 s: samples, cell, amplifier, lamp and strike progress **bit-exact**; ψ to **1.1e-14** rev; the exposure to **9.3e-7** of its peak (tolerance 1.3e-4); the samples run exactly t N M f |
 | `--colour` | the output in the neon's proportions, G/R to **5.2e-9**; a lamp held at 20 mA averages **0.4994** linear at the field's middle (want 0.5, tolerance 9.8e-3 from the phases' discrepancy) |
-| `--alpha` | alpha = mix(α, 1, Mix) to **3e-8**; white under α = 0 changes **0** exposure values; a grey under α sends what its light × α sends opaque, to **3.5e-7**; Mix 0 the clip bit for bit. On two of Arena's own alpha clips, white painted under every transparent pixel changes **0** output bytes |
+| `--alpha` | alpha = mix(α, 1, Mix) to **3e-8**; white under α = 0 changes **0** exposure values; on a premultiplied card (colour × α, as Resolume hands it), a grey under α sends what its light × α sends opaque, to **3.5e-7** (v0.1.0, which read the colour as straight, was **0.15** of the brightest pixel off); Mix 0 the clip bit for bit. On two of Arena's own alpha clips, white painted under every transparent pixel changes **0** output bytes |
 | `--resize` | 1280×720 → 320×180 mid-run: the screen's light **30.9659** against a run at 320×180 throughout **30.9659** (−1.4e-6); 30 frames on, the wheel **4.4e-8** rev from a run never resized (tolerance 2.6e-7 from the runs' own pulls and swing), the lamp and the samples exact |
 | `--clock` | a host clock at 4.99e8 ms against one from 0: **0** of 14,745,600 values differ; seconds and milliseconds clocks settle on the right unit |
-| `--glstate` | the host's GL state comes back, **0** things changed |
+| `--glstate` | the host sets its own viewport, blend and blend equation, clear colour, vertex array, buffer, program, textures on units 0–2 with unit 3 active, draw and read framebuffers, a renderbuffer, a pixel-pack buffer and pack/unpack alignment: **nothing** left changed by InitGL or by five frames (v0.1.0 left the program, textures, renderbuffer and others unbound) |
+| `--repeat` | 60 instants drawn once against three times each: **0** of 11,059,200 values differ, the samples run equal (105,000); twenty draws at a stopped clock run the apparatus **12** times (the first, none of the next eight, then every one) |
+| `--construct` | the first constructor in a process **10 µs**, the second 4 µs (limit 1 ms); the constructor makes no log folder; after InitGL the log is written at a path with a quote, a double quote, a `$` and spaces in it |
 | `--geometry` | the conversions, r_c = 7N²/6π (334.225 holes at 30 lines), the lag through GE's points, the colour, the pull-out (3.77%); the amplifier's step withholds τ to **5.9e-8**; at a constant current the lamp lights the lag after the start, within its sample, to **1.4e-10 s** |
 | `--pipe` | 2.5 frames in, exactly 2 out; bad cues and settings refused (exit 2); a closed stdout (`\| head -c 1`) exits 1, not 141 |
-| `--negative` | **24** deliberately wrong models, **24** caught |
-| mutation | **51** one-character mutants of the shipped GLSL and C++ (one on the software renderer), **51** caught |
+| Repeat draws | a 60-frame film drawn three times an instant is byte for byte the film drawn once |
+| `--negative` | **26** deliberately wrong models, **26** caught |
+| mutation | **53** one-character mutants of the shipped GLSL and C++ (one on the software renderer), **53** caught |
 | `tools/sweep.py` | all **11** controls measurably change the picture, with and without their context |
 | shaders | all 5 compile through `glslc`, not merely through Apple's driver |
 | the bundle | universal (`x86_64 arm64`), exports `plugMain`, ad-hoc signs; `oxbow` reads `SW Nipkow` / `NK01` / `effect` and renders through it |
+| Arena presets | the compiled-in `presets/arena/**.xml` agrees with `presets/arena.json` |
 
-Render cost, from verify.sh's run on 18 November 2026 with other builds sharing the machine,
-at the defaults over the harness's card: GPU time **0.43 ms** a frame at 720p (worst 1.00) and
-**0.87 ms** at 1080p (worst 1.65); the CPU's time in `ProcessOpenGL` (the signal chain, and the
-table's read-back, which waits for the GPU) **0.45 ms** and **0.76 ms** (worst 0.97 and 1.52).
-At 4K: 3.17 ms GPU, 2.65 ms CPU. Other runs on the same machine read 0.72 to 0.87 ms GPU at
-1080p: the medians move with what else is running. macOS only.
+Render cost, from verify.sh's run for v0.1.1 on 5 December 2026 with other builds sharing the
+machine, at the defaults over the harness's card: GPU time **0.43 ms** a frame at 720p (worst
+0.56) and **0.85 ms** at 1080p (worst 1.06); the CPU's time in `ProcessOpenGL` (the signal
+chain, and the table's read-back, which waits for the GPU) **0.44 ms** and **0.74 ms** (worst
+0.63 and 0.97). At 4K: 2.97 ms GPU, 2.51 ms CPU. v0.1.0's run on 18 November read 0.87 ms GPU
+and 0.76 ms CPU at 1080p, and other runs 0.72 to 0.87 ms GPU: the medians move with what else
+is running. macOS only. **On Apple's software renderer it is slow**: about 560 ms a frame at
+1080p at the defaults, and about 8.3 s at worst. The cost is bounded, but a machine with no
+GPU won't keep up; it is left as it is.
 
 ### In Resolume
 
-**In Arena on macOS** (7.29.0, Apple Silicon, 18 November 2026, the release workflow's
+**v0.1.1 in Arena on macOS** (7.29, Apple Silicon, December 2026): it loads, and Arena's REST
+API listed all five presets in Resolume's own menu and recalled every one exactly; each was
+drawn there as a still on a test picture. Nobody has watched them moving, and the repeat fix
+has been measured only by the harness (`--repeat` and verify's "Repeat draws"), not timed
+inside Arena.
+
+**v0.1.1 on Windows:** WINDOWS_PENDING.
+
+**v0.1.0 in Arena on macOS** (7.29.0, Apple Silicon, 18 November 2026, the release workflow's
 universal build): it loads and lists SW Nipkow with Arena's Opacity and all 16 controls,
 defaults and option names as declared; the About line reads "Nipkow v0.1.0 - MIT - Stoatworks
 Labs, stoatworks-labs.com". Over a still of the harness's card on a layer added on top of a
@@ -217,7 +281,7 @@ Each control was read in the calm context (Sync Locked, Persistence 1 s), Persis
 under Sync Locked and Speed under Free. The four About buttons weren't pressed (they open a
 browser).
 
-**In Arena on Windows** (7.27.1 on win-lab, Mesa llvmpipe software rendering, 18 November
+**v0.1.0 in Arena on Windows** (7.27.1 on win-lab, Mesa llvmpipe software rendering, 18 November
 2026): the fleet's gate ran the release workflow's own Windows build of the registered tree.
 The DLL loads and registers (`NK01`, an effect); all 17 controls (Nipkow's 16 and Arena's
 Opacity) match their declared names, order, types, ranges and defaults; it renders (83.4
@@ -234,8 +298,9 @@ floor on a still, so either reading can come up.
 
 ### Not established
 
-- **Not through a show.** Arena has run it over a still test card only; Avenue never.
-  Nothing has been timed inside Resolume.
+- **Not through a show.** Arena has run it over a still test card only, and drawn each preset
+  as a still; Avenue never. Nothing has been timed inside Resolume, so the v0.1.1 repeat fix
+  is shown by the harness, not by watching Arena's preview against its output.
 - **Windows on a GPU.** Only software rendering (win-lab's llvmpipe) has been seen.
 - **Chosen, not measured:** the amplifier as one pole (no period response curve was found);
   the output stage's 10 kΩ (so the lamp strikes above 3 mA); the wheel's hunting frequency
@@ -260,11 +325,10 @@ floor on a still, so either reading can come up.
   right one for a show is open.
 - **Whether the Fill frame is wanted** is open. It stretches the 7:3 field to the whole frame,
   which no televisor did, and anything that flickers then flickers everywhere.
-- **Resolume's alpha.** The plugin treats a clip's colour as straight alpha, which is what
-  Arena's DXV demo clips decode to; whether Resolume hands an effect premultiplied colour has
-  not been checked.
 - The defaults were measured on the demo clips through `--pipe`, not looked at in a show.
-- No presets and no OpenFX port.
+- **Slow without a GPU.** On Apple's software renderer a 1080p frame takes about 560 ms at
+  the defaults and up to about 8.3 s; bounded, but nowhere near real time.
+- No OpenFX port.
 
 ## Browser demo
 
@@ -311,8 +375,8 @@ OXBOW=/path/to/oxbow tools/verify.sh
 That's the whole lot: shader hygiene and `glslc`, a fresh universal build with no warnings,
 the bundle's architecture, plist and ad-hoc signature, a host's view of it through `oxbow`
 (required), every check at two rasters and again on the software renderer, the alpha check on
-Arena's demo clips (required), the pipe, the negative controls, the mutants, the sweep for
-dead controls and the render cost. CI (`.github/workflows/ci.yml`) builds on macOS and
+Arena's demo clips (required), the pipe, repeat draws, the negative controls, the mutants, the
+sweep for dead controls, the Arena presets against `presets/arena.json`, and the render cost. CI (`.github/workflows/ci.yml`) builds on macOS and
 Windows and runs only what needs no GPU (`nktest --offline` and `glslc`): this script is the
 verification.
 `CLAUDE.md` lists the checks one by one; `./build/nktest --all` runs them all.
