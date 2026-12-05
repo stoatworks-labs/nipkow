@@ -58,7 +58,7 @@ the offline harness rather than captured from Resolume.*
 >
 > In Resolume Arena 7.29 on a Mac, v0.1.1 loaded and Arena listed and recalled all five of its
 > presets exactly, each drawn as a still on a test picture; nobody has watched them moving.
-> v0.1.1 on Windows: WINDOWS_PENDING. v0.1.0 loaded in Arena 7.29.0 on a Mac with every
+> v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 5 presets exactly; the gate passed 9 checks and failed none. v0.1.0 loaded in Arena 7.29.0 on a Mac with every
 > control as declared, and every control changed Arena's picture over a still test card; on
 > Windows, in Arena 7.27.1 on software rendering with no GPU, v0.1.0 loaded and registered
 > with every control as declared, and nine of its eleven controls changed Arena's picture
@@ -411,7 +411,7 @@ the defaults and up to about 8.3 s. The cost is bounded, but it won't keep up in
 - **Tried in Resolume on a still test card only.** v0.1.0 loaded and rendered in Resolume
   Arena 7.29.0 on a Mac and 7.27.1 on Windows (software rendering, no GPU); v0.1.1 loaded in
   Arena 7.29 on a Mac, where its presets were listed, recalled and drawn as stills (v0.1.1 on
-  Windows: WINDOWS_PENDING). It hasn't been through a show, with real footage, or timed inside
+  Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 5 presets exactly; the gate passed 9 checks and failed none). It hasn't been through a show, with real footage, or timed inside
   Resolume, and the presets have never been watched moving.
 - **Slow without a GPU.** On a software renderer a 1080p frame takes about half a second at
   the defaults and up to about 8 s.

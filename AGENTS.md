@@ -146,7 +146,7 @@ reel and their copy. Don't change a model or a default for flash safety.
   (`check_shaders.py` skips it) and the install call is guarded under `__EMSCRIPTEN__`.
 - **In Arena** (7.29, macOS, over its REST API): loaded; all five presets listed and recalled
   exactly; each drawn as a still on a test picture. No more than that: never watched moving,
-  the repeat fix not timed inside Arena. v0.1.1 on Windows: WINDOWS_PENDING.
+  the repeat fix not timed inside Arena. v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 5 presets exactly; the gate passed 9 checks and failed none.
 
 ## Changes from the spec's first draft
 
@@ -317,7 +317,7 @@ at 1.09 levels averaged), Speed inconclusive.
 
 v0.1.1 (December 2026): Arena 7.29 on this Mac loaded it over its REST API, listed and
 recalled every preset exactly, and drew each as a still on a test picture; no more than that.
-v0.1.1 on Windows: WINDOWS_PENDING.
+v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 5 presets exactly; the gate passed 9 checks and failed none.
 
 Not done: a show; watching the presets move; timing the repeat fix inside Arena; an OpenFX
 port; looking at the demo clips in a show rather than as numbers.

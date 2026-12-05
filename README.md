@@ -249,7 +249,7 @@ drawn there as a still on a test picture. Nobody has watched them moving, and th
 has been measured only by the harness (`--repeat` and verify's "Repeat draws"), not timed
 inside Arena.
 
-**v0.1.1 on Windows:** WINDOWS_PENDING.
+**v0.1.1 on Windows:** Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded it with every control as declared and listed and recalled all 5 presets exactly; the gate passed 9 checks and failed none.
 
 **v0.1.0 in Arena on macOS** (7.29.0, Apple Silicon, 18 November 2026, the release workflow's
 universal build): it loads and lists SW Nipkow with Arena's Opacity and all 16 controls,
