@@ -249,6 +249,19 @@ echo "ok   2.5 frames in, exactly 2 out; --film 3 is 3; a bad cue, a bad option,
 rm -f "$raw" "$cues" "$out"
 
 #---------------------------------------------------------------------------
+step "Repeat draws"
+#---------------------------------------------------------------------------
+# Resolume draws each instant two or more times (preview, output, thumbnails)
+# with SetTime repeating the same time. A film drawn three times an instant
+# must be the film drawn once, byte for byte (the repeat guard; --repeat).
+once=$( mktemp ); thrice=$( mktemp )
+"$NKTEST" --film 60 --size 160x90 --set "Sync=Hunting" > "$once" 2>/dev/null || fail "--film 60"
+"$NKTEST" --film 60 --size 160x90 --set "Sync=Hunting" --repeat 3 > "$thrice" 2>/dev/null || fail "--film 60 --repeat 3"
+cmp -s "$once" "$thrice" || fail "60 frames drawn three times an instant differ from the same drawn once"
+echo "ok   60 frames drawn three times an instant are byte for byte the frames drawn once ($( wc -c < "$once" | tr -d ' ' ) bytes)"
+rm -f "$once" "$thrice"
+
+#---------------------------------------------------------------------------
 step "Negative controls"
 #---------------------------------------------------------------------------
 # Every check above, against a model that is deliberately wrong, required to
@@ -273,6 +286,22 @@ python3 tools/sweep.py --build "$BUILD" || fail "a dead control"
 # The honesty check: with no per-control context, what goes dead? (Recorded
 # in AGENTS.md; not a failure.)
 python3 tools/sweep.py --build "$BUILD" --bare || true
+
+#---------------------------------------------------------------------------
+# Arena presets: the XML compiled into the plugin (presets/arena/**.xml) must be
+# what presets/arena.json says, built by the fleet kit in
+# stoatworks-backend/resolume-presets. The kit lives outside this repo, so a
+# machine without the backend checkout skips the check.
+#---------------------------------------------------------------------------
+step "Arena presets"
+KIT="${ARENA_PRESETS_KIT:-$HOME/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py}"
+if [[ ! -f "$KIT" ]]; then
+	printf '   skipped: no kit at %s -- presets/arena/**.xml is UNCHECKED\n' "$KIT"
+elif python3 "$KIT" build . --check >/dev/null 2>&1; then
+	printf '   ok   presets/arena/**.xml agrees with presets/arena.json\n'
+else
+	fail "presets/arena/**.xml is stale: run $KIT build ."
+fi
 
 #---------------------------------------------------------------------------
 step "Cost"

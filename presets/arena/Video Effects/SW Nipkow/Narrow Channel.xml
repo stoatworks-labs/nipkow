@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<Preset name="Narrow Channel" uniqueId="NK01" className="SW Nipkow">
+  <versionInfo name="Resolume Arena" majorVersion="7" minorVersion="29" microVersion="0" revision="33052"/>
+  <RenderPass name="SW Nipkow" type="DryWetEffect" uniqueTypeId="NK01" uniqueId="8222760329375" baseType="DryWetEffect">
+    <Params name="Params">
+    </Params>
+    <RenderPass name="SW Nipkow" type="FFGLEffect" uniqueTypeId="NK01" uniqueId="2870906737822" baseType="Effect" dwType="Effect">
+      <Params name="Params">
+        <ParamRange name="Lines" T="DOUBLE" default="30" value="30">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Picture Rate" T="DOUBLE" default="0.6767162084579468" value="0.6767">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Scanner" T="FLOAT" default="0" value="0" storeChoices="0"/>
+        <ParamRange name="Bandwidth" T="DOUBLE" default="0.6595970392227173" value="0.47454">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Lamp" T="DOUBLE" default="0.33666667342185974" value="0.33667">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Sync" T="FLOAT" default="1" value="1" storeChoices="0"/>
+        <ParamRange name="Speed" T="DOUBLE" default="0.550000011920929" value="0.55">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Persistence" T="DOUBLE" default="0.41140809655189514" value="1">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+      </Params>
+      <FFGLPlugin name="FFGLPlugin" uniqueId="NK01"/>
+    </RenderPass>
+  </RenderPass>
+</Preset>

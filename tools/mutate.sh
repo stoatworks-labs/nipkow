@@ -32,7 +32,8 @@ trap 'rm -rf "$WORK"' EXIT
 # (conway's trap): no GLSL || here.
 MUTANTS=(
 	"source/Shaders.cpp|vec3( 0.2126, 0.7152, 0.0722 ) );|vec3( 0.3126, 0.7152, 0.0722 ) );|--lamp|GLSL: the clip's luminance weights summing to 1.1, 2 -> 3"
-	"source/Shaders.cpp|lum * clamp( src.a, 0.0, 1.0 ) : lum;|lum / clamp( src.a, 0.0, 1.0 ) : lum;|--alpha|GLSL: the clip's light divided by its alpha, * -> /"
+	"source/Shaders.cpp|	return Premultiply == 0 ? lum : lum * a;|	return Premultiply == 0 ? lum : lum / a;|--alpha|GLSL: the clip's light divided by its alpha, * -> /"
+	"source/Shaders.cpp|src.rgb : ( a > 0.0 ? src.rgb / a : vec3( 0.0 ) );|src.rgb : ( a > 0.0 ? src.rgb * a : vec3( 0.0 ) );|--alpha|GLSL: the host's premultiplied colour multiplied by alpha again, not divided, / -> *"
 	"source/Shaders.cpp|vec3 hi = pow( ( c + 0.055 ) / 1.055, vec3( 2.4 ) );|vec3 hi = pow( ( c + 0.055 ) / 1.055, vec3( 2.5 ) );|--lamp|GLSL: the clip decoded with gamma 2.5, 4 -> 5"
 	"source/Shaders.cpp|offset = vec2( 0.5 * n - ( float( k ) + 0.5 ), ( s - 0.5 ) * 7.0 * n / 3.0 );|offset = vec2( 0.5 * n - ( float( k ) + 1.5 ), ( s - 0.5 ) * 7.0 * n / 3.0 );|--spiral|GLSL: the drum's line k explores line k + 1, 0 -> 1"
 	"source/Shaders.cpp|offset = vec2( 0.5 * n - ( float( k ) + 0.5 ), ( s - 0.5 ) * 7.0 * n / 3.0 );|offset = vec2( 0.5 * n - ( float( k ) + 0.5 ), ( s - 0.5 ) * 8.0 * n / 3.0 );|--arc|GLSL: the drum's line 8N/3 long, 7 -> 8"
@@ -79,6 +80,7 @@ MUTANTS=(
 	"source/Nipkow.cpp|		v.scaleX = v.scaleY = height / ( 2.0 * outer * std::sin( 0.5 * v.phi ) );|		v.scaleX = v.scaleY = height / ( 3.0 * outer * std::sin( 0.5 * v.phi ) );|--spiral|C++: the Baird frame two thirds the height, 2 -> 3"
 	"source/Nipkow.cpp|	v.centreX      = 0.5 * width;|	v.centreX      = 0.6 * width;|--spiral|C++: the field off the frame's centre, 5 -> 6"
 	"source/Nipkow.cpp|	v.displayScale  = pi * v.rc / ( PersistenceFromParam( params[ PT_PERSISTENCE ] ) * apparatus::kReferenceCurrent );|	v.displayScale  = pi / v.rc / ( PersistenceFromParam( params[ PT_PERSISTENCE ] ) * apparatus::kReferenceCurrent );|--colour|C++: the display divided by r_c, * -> /"
+	"source/Nipkow.cpp|			repeat = ++repeatRun <= kMaxRepeats;|			repeat = ++repeatRun >= kMaxRepeats;|--repeat|C++: the repeat guard inverted (the stopped clock never counted), < -> >"
 	"source/Nipkow.cpp|			clockScale  = hostDelta < 1.0 ? 1.0 : 0.001;|			clockScale  = hostDelta > 1.0 ? 1.0 : 0.001;|--clock|C++: the clock-unit fallback upside down, < -> >"
 	"source/Nipkow.cpp|	const int64_t micros = std::llround( now * 1e6 );|	const int64_t micros = std::llround( now * 1e5 );|--rate|C++: the host's time read a tenth as long, 6 -> 5"
 	"source/Shaders.cpp|		offset    = vec2( d - 2.0 * rk * h * h, rk * sine( phi ) );|		offset    = vec2( d - 2.0 * rk * h * h, rk * sin ( phi ) );|sw:--arc@1280x720|GLSL: the disc's height through the built-in sin, on Apple's software renderer, sine( -> sin ("

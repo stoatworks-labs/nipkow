@@ -26,6 +26,8 @@ struct PluginHooks
 	bool drumAsDisc    = false;///< the drum's straight lines explored along the disc's arcs
 	int alphaModel     = 0;    ///< 1 the clip's alpha passed through
 	bool premultiply   = true; ///< false: the clip's light not weighted by its alpha
+	bool straightInput = false;///< the host's premultiplied colour read as straight (not divided by alpha first)
+	bool repeatAdvances = false;///< a repeat draw of the same instant runs the apparatus again
 	bool whiteScreen   = false;///< the lamp drawn in white, not the neon's colour
 	bool displayNoPi   = false;///< the display scaled r_c / ( tau L_ref ), the pi left out
 	bool resizeResets  = false;///< a new raster clears the exposure
@@ -142,7 +144,8 @@ private:
 	void UpdateClock();
 	View computeView( int width, int height, int lines, int frameMode ) const;
 	void draw( PassBuffer& target );
-	bool render( const FFGLTextureStruct* input, const GLint* hostViewport, GLuint hostFBO, int width, int height, int64_t micros );
+	bool render( const FFGLTextureStruct* input, const GLint* hostViewport, GLuint hostFBO, int width, int height, int64_t micros, bool advance );
+	bool runApparatus( const FFGLTextureStruct* input, int width, int height, int64_t micros );
 
 	GLint where( const ffglex::FFGLShader& shader, const char* name );
 
@@ -182,6 +185,8 @@ private:
 	bool haveLast          = false;
 	int64_t lastMicros     = 0;
 	int64_t intervalMicros = 16667;
+	/// Draws in a row at the same host instant (the fleet's repeat guard).
+	int repeatRun = 0;
 };
 
 } // namespace nipkow

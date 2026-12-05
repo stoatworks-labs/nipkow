@@ -41,14 +41,16 @@ uniform vec2 Centre;// the field's centre, pixels
 uniform vec2 Scale; // pixels a hole, each axis
 uniform float Rc;
 uniform float Phi;
-uniform int Premultiply;// 1 the plugin; 0 the negative control
+uniform int Premultiply;// 1 the plugin; 0 and 2 the negative controls
 out vec4 FragColor;
 
 float lightAt( ivec2 p )
 {
 	vec4 src  = texelFetch( InputTexture, p, 0 );
-	float lum = dot( toLinear( src.rgb ), vec3( 0.2126, 0.7152, 0.0722 ) );
-	return Premultiply == 1 ? lum * clamp( src.a, 0.0, 1.0 ) : lum;
+	float a   = clamp( src.a, 0.0, 1.0 );
+	vec3 rgb  = Premultiply == 2 ? src.rgb : ( a > 0.0 ? src.rgb / a : vec3( 0.0 ) );
+	float lum = dot( toLinear( rgb ), vec3( 0.2126, 0.7152, 0.0722 ) );
+	return Premultiply == 0 ? lum : lum * a;
 }
 
 // sin to a float's precision over the field: Apple's software renderer's

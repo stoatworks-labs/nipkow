@@ -1,0 +1,79 @@
+{
+  "SW Nipkow": {
+    "kind": "effect",
+    "uid": "NK01",
+    "keep": [
+      "Framing",
+      "Frame",
+      "Mix",
+      "Opacity"
+    ],
+    "presets": [
+      {
+        "name": "Calm Televisor",
+        "params": {
+          "Lines": 30.0,
+          "Picture Rate": 0.6767,
+          "Scanner": "Drum",
+          "Bandwidth": 0.6596,
+          "Lamp": 0.33667,
+          "Sync": "Hunting",
+          "Speed": 0.55,
+          "Persistence": 1.0
+        }
+      },
+      {
+        "name": "Narrow Channel",
+        "params": {
+          "Lines": 30.0,
+          "Picture Rate": 0.6767,
+          "Scanner": "Drum",
+          "Bandwidth": 0.47454,
+          "Lamp": 0.33667,
+          "Sync": "Hunting",
+          "Speed": 0.55,
+          "Persistence": 1.0
+        }
+      },
+      {
+        "name": "Locked Studio",
+        "params": {
+          "Lines": 30.0,
+          "Picture Rate": 0.6767,
+          "Scanner": "Drum",
+          "Bandwidth": 1.0,
+          "Lamp": 0.4,
+          "Sync": "Locked",
+          "Speed": 0.5,
+          "Persistence": 0.94297
+        }
+      },
+      {
+        "name": "Sixty-Line Disc",
+        "params": {
+          "Lines": 60.0,
+          "Picture Rate": 0.6767,
+          "Scanner": "Disc",
+          "Bandwidth": 1.0,
+          "Lamp": 0.4,
+          "Sync": "Locked",
+          "Speed": 0.5,
+          "Persistence": 1.0
+        }
+      },
+      {
+        "name": "High Definition 120",
+        "params": {
+          "Lines": 120.0,
+          "Picture Rate": 0.93266,
+          "Scanner": "Drum",
+          "Bandwidth": 1.0,
+          "Lamp": 0.4,
+          "Sync": "Locked",
+          "Speed": 0.5,
+          "Persistence": 0.86943
+        }
+      }
+    ]
+  }
+}

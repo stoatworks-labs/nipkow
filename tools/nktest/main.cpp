@@ -26,9 +26,15 @@
 
 #include "Controls.h"
 #include "Apparatus.h"
+#include "Diag.h"
 #include "Nipkow.h"
 #include "Shaders.h"
 
+#include <crt_externs.h>
+#include <mach-o/dyld.h>
+#include <spawn.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
 #include <OpenGL/OpenGL.h>
 #include <OpenGL/gl3.h>
 #include <zlib.h>
@@ -42,6 +48,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cctype>
 #include <cstring>
 #include <fstream>
 #include <functional>
@@ -155,6 +162,11 @@ bool writePng( const std::string& path, int width, int height, const Floats& rgb
 // The context.
 //---------------------------------------------------------------------------
 bool g_software = false;
+/// --repeat N: every frame drawn N times at the same host time, as Resolume
+/// draws each instant for its preview, output and thumbnails.
+int g_repeat = 1;
+/// This executable, for the checks that need a fresh process (--construct).
+std::string g_self;
 
 CGLContextObj createContext()
 {
@@ -482,14 +494,17 @@ struct Rig
 				beforeFrame( frame );
 			plugin.SetTime( timeOffset + timeScale * Seconds( frame ) );
 			++frame;
-			glBindFramebuffer( GL_FRAMEBUFFER, outputFBO );
-			glViewport( 0, 0, width, height );
-			glClearColor( 0.0f, 0.0f, 0.0f, 0.0f );
-			glClear( GL_COLOR_BUFFER_BIT );
-			if( plugin.ProcessOpenGL( &process ) != FF_SUCCESS )
+			for( int r = 0; r < std::max( g_repeat, 1 ); ++r )
 			{
-				std::fprintf( stderr, "ProcessOpenGL failed\n" );
-				return false;
+				glBindFramebuffer( GL_FRAMEBUFFER, outputFBO );
+				glViewport( 0, 0, width, height );
+				glClearColor( 0.0f, 0.0f, 0.0f, 0.0f );
+				glClear( GL_COLOR_BUFFER_BIT );
+				if( plugin.ProcessOpenGL( &process ) != FF_SUCCESS )
+				{
+					std::fprintf( stderr, "ProcessOpenGL failed\n" );
+					return false;
+				}
 			}
 		}
 		return true;
@@ -858,6 +873,11 @@ std::vector< Raster > kRasters = { { 1280, 720 }, { 320, 180 } };
 //---------------------------------------------------------------------------
 int main( int argc, char** argv )
 {
+	{
+		char path[ 4096 ];
+		uint32_t size = sizeof( path );
+		g_self        = _NSGetExecutablePath( path, &size ) == 0 ? std::string( path ) : std::string( argv[ 0 ] );
+	}
 	std::string outPath = "/tmp/nipkow.png";
 	std::vector< std::string > settings;
 	int width = 1280, height = 720, frames = 120;
@@ -886,6 +906,7 @@ int main( int argc, char** argv )
 			             "  --pipe            raw RGBA frames in on stdin, out on stdout\n"
 			             "  --film N          N frames, raw RGBA on stdout\n"
 			             "  --script PATH     cues for --pipe/--film: 'frame Name value'\n"
+			             "  --repeat N        draw every frame N times at the same host time, as Resolume does (default 1)\n"
 			             "  --stats           (with --pipe/--film) a line a frame on stderr: the lit share of the picture's samples, the lamp's\n"
 			             "                    last current (mA), the mean pull C of the lines the frame ended (mA^2), psi, psi', strikes\n\n"
 			             "  --all             every check below, at 1280x720 and 320x180 (--size: that raster alone)\n"
@@ -924,6 +945,9 @@ int main( int argc, char** argv )
 			scriptPath = argv[ ++i ];
 		else if( argument == "--stats" )
 			g_stats = true;
+		//--repeat N is the option; --repeat alone (no number after it) is the check.
+		else if( argument == "--repeat" && hasNext && std::isdigit( static_cast< unsigned char >( argv[ i + 1 ][ 0 ] ) ) )
+			g_repeat = std::max( 1, std::atoi( argv[ ++i ] ) );
 		else if( argument == "--list" )
 			mode = "list";
 		else if( argument == "--size" && hasNext )
@@ -967,6 +991,8 @@ int main( int argc, char** argv )
 	//not SIGPIPE's silent 141: ignored here, the write fails with EPIPE.
 	std::signal( SIGPIPE, SIG_IGN );
 
+	if( mode == "construct-child" )
+		return runConstructChild();
 	if( mode == "offline" )
 		return runOffline();
 	for( const CheckEntry& check : checks() )

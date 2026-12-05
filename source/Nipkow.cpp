@@ -1,5 +1,7 @@
 #include "Nipkow.h"
 
+#include "ArenaPresets.h"
+
 #include "Diag.h"
 #include "GLState.h"
 #include "Shaders.h"
@@ -23,6 +25,13 @@ constexpr int kClockVotes = 4;
 constexpr int kClockPatience = 30;
 /// Microseconds a single frame may run the apparatus for.
 constexpr int64_t kMaxFrameMicros = 100000;
+/// Resolume draws each instant two or more times (preview, output,
+/// thumbnails) with SetTime repeating the same time. A draw whose host time
+/// moved by less than this (and not backwards) is a repeat: it shows the
+/// last screen and runs nothing. More than kMaxRepeats in a row is a stopped
+/// clock, and every draw counts again (the disc keeps turning).
+constexpr double kRepeatSeconds = 0.0005;
+constexpr int kMaxRepeats       = 8;
 
 double wallSeconds()
 {
@@ -95,6 +104,18 @@ struct ScopedPixelTransfer
 static_assert( PT_COUNT - PT_ABOUT_TEXT == stoatworks::about::kParamCount, "the About run no longer matches StoatworksAbout.h" );
 
 //---------------------------------------------------------------------------
+namespace
+{
+// The preset installer logs once, from the first constructor in Resolume, which
+// can come before InitGL has opened the log: open it here (idempotent, and
+// mkdir(2) rather than a shell) rather than lose the line.
+[[maybe_unused]] void presetLog( const std::string& message )
+{
+	nipkow::diag::init();
+	nipkow::diag::info( message );
+}
+} // namespace
+
 NipkowPlugin::NipkowPlugin()
 {
 	SetMinInputs( 1 );
@@ -137,6 +158,12 @@ NipkowPlugin::NipkowPlugin()
 	}
 	for( FFUInt32 i = PT_ABOUT_TEXT; i < PT_COUNT; ++i )
 		SetParamGroup( i, "About" );
+
+	// Resolume's own preset menu: write the bundled presets into its preset
+	// folder before Arena reads it. Once per process; nothing outside Resolume.
+#if !defined( __EMSCRIPTEN__ )
+	stoatworks::arena_presets::installBundled( &presetLog );
+#endif
 }
 
 //---------------------------------------------------------------------------
@@ -155,6 +182,9 @@ GLint NipkowPlugin::where( const FFGLShader& shader, const char* name )
 //---------------------------------------------------------------------------
 FFResult NipkowPlugin::InitGL( const FFGLViewportStruct* vp )
 {
+	//The host's state, put back however this returns (shader compiles and the
+	//vertex array's creation, with whatever the host has bound).
+	ScopedGLState restore;
 	diag::init();
 	diag::info( std::string( "GL vendor=" ) + glStringOrUnknown( GL_VENDOR ) + " renderer=" + glStringOrUnknown( GL_RENDERER )
 	            + " version=" + glStringOrUnknown( GL_VERSION ) );
@@ -246,18 +276,54 @@ void NipkowPlugin::draw( PassBuffer& target )
 }
 
 //---------------------------------------------------------------------------
-bool NipkowPlugin::render( const FFGLTextureStruct* input, const GLint* hostViewport, GLuint hostFBO, int width, int height, int64_t micros )
+bool NipkowPlugin::render( const FFGLTextureStruct* input, const GLint* hostViewport, GLuint hostFBO, int width, int height, int64_t micros, bool advance )
+{
+	const int frameMode = OptionIndex( params[ PT_FRAME ], 2 );
+	view                = computeView( width, height, LinesFromParam( params[ PT_LINES ] ), frameMode );
+	glBindVertexArray( vao );
+
+	//A repeat draw of the same instant shows the screen as the last draw
+	//left it. At another raster than the last (a thumbnail) the screen is
+	//carried over to this one as a resize would, with no time run.
+	const bool sameScreen = frameIndex > 0 && exposureWidth == width && exposureHeight == height;
+	if( advance || !sameScreen )
+		if( !runApparatus( input, width, height, advance ? micros : 0 ) )
+			return false;
+
+	//5. The composite, into the host's framebuffer and viewport.
+	glBindFramebuffer( GL_FRAMEBUFFER, hostFBO );
+	glViewport( hostViewport[ 0 ], hostViewport[ 1 ], hostViewport[ 2 ], hostViewport[ 3 ] );
+	glUseProgram( compositeShader.GetGLID() );
+	bindUnit( 0, input->Handle );
+	bindUnit( 1, exposure[ exposureCurrent ].TextureID() );
+	glUniform1i( where( compositeShader, "InputTexture" ), 0 );
+	glUniform1i( where( compositeShader, "Exposure" ), 1 );
+	glUniform2i( where( compositeShader, "ViewOrigin" ), hostViewport[ 0 ], hostViewport[ 1 ] );
+	glUniform1f( where( compositeShader, "DisplayScale" ), static_cast< float >( view.displayScale ) );
+	double rgb[ 3 ];
+	apparatus::NeonShown( rgb );
+	if( hooks.whiteScreen )
+		rgb[ 0 ] = rgb[ 1 ] = rgb[ 2 ] = 1.0;
+	glUniform3f( where( compositeShader, "NeonRGB" ), static_cast< float >( rgb[ 0 ] ), static_cast< float >( rgb[ 1 ] ), static_cast< float >( rgb[ 2 ] ) );
+	glUniform1f( where( compositeShader, "MixAmount" ), static_cast< float >( MixFromParam( params[ PT_MIX ] ) ) );
+	glUniform1i( where( compositeShader, "AlphaModel" ), hooks.alphaModel );
+	glDrawArrays( GL_TRIANGLES, 0, 3 );
+
+	unbindTextureUnits( 2 );
+	glActiveTexture( GL_TEXTURE0 );
+	glUseProgram( 0 );
+	return true;
+}
+
+bool NipkowPlugin::runApparatus( const FFGLTextureStruct* input, int width, int height, int64_t micros )
 {
 	using S = PassBuffer::Sampling;
 	const apparatus::ChainSettings settings = CurrentSettings();
-	const int frameMode                     = OptionIndex( params[ PT_FRAME ], 2 );
 	const int scanner                       = OptionIndex( params[ PT_SCANNER ], 2 );
-	view                                    = computeView( width, height, settings.lines, frameMode );
 	const int N = view.lines, M = view.samplesLine;
 
 	ScopedPixelTransfer transfer;
 	transfer.restore = !hooks.leakGLState;
-	glBindVertexArray( vao );
 
 	//1. The transmitter's table, read back.
 	if( !tableBuffer.Ensure( M, N, GL_R32F, S::Nearest ) )
@@ -276,7 +342,7 @@ bool NipkowPlugin::render( const FFGLTextureStruct* input, const GLint* hostView
 	glUniform2f( where( tableShader, "Scale" ), static_cast< float >( view.scaleX ), static_cast< float >( view.scaleY ) );
 	glUniform1f( where( tableShader, "Rc" ), static_cast< float >( view.rc ) );
 	glUniform1f( where( tableShader, "Phi" ), static_cast< float >( view.phi ) );
-	glUniform1i( where( tableShader, "Premultiply" ), hooks.premultiply ? 1 : 0 );
+	glUniform1i( where( tableShader, "Premultiply" ), !hooks.premultiply ? 0 : ( hooks.straightInput ? 2 : 1 ) );
 	draw( tableBuffer );
 	table.resize( static_cast< size_t >( M ) * N );
 	glBindFramebuffer( GL_READ_FRAMEBUFFER, tableBuffer.GetGLID() );
@@ -388,29 +454,6 @@ bool NipkowPlugin::render( const FFGLTextureStruct* input, const GLint* hostView
 	glUniform1i( where( exposureShader, "ScanModel" ), hooks.scanModel );
 	draw( exposure[ next ] );
 	exposureCurrent = next;
-
-	//5. The composite, into the host's framebuffer and viewport.
-	glBindFramebuffer( GL_FRAMEBUFFER, hostFBO );
-	glViewport( hostViewport[ 0 ], hostViewport[ 1 ], hostViewport[ 2 ], hostViewport[ 3 ] );
-	glUseProgram( compositeShader.GetGLID() );
-	bindUnit( 0, input->Handle );
-	bindUnit( 1, exposure[ exposureCurrent ].TextureID() );
-	glUniform1i( where( compositeShader, "InputTexture" ), 0 );
-	glUniform1i( where( compositeShader, "Exposure" ), 1 );
-	glUniform2i( where( compositeShader, "ViewOrigin" ), hostViewport[ 0 ], hostViewport[ 1 ] );
-	glUniform1f( where( compositeShader, "DisplayScale" ), static_cast< float >( view.displayScale ) );
-	double rgb[ 3 ];
-	apparatus::NeonShown( rgb );
-	if( hooks.whiteScreen )
-		rgb[ 0 ] = rgb[ 1 ] = rgb[ 2 ] = 1.0;
-	glUniform3f( where( compositeShader, "NeonRGB" ), static_cast< float >( rgb[ 0 ] ), static_cast< float >( rgb[ 1 ] ), static_cast< float >( rgb[ 2 ] ) );
-	glUniform1f( where( compositeShader, "MixAmount" ), static_cast< float >( MixFromParam( params[ PT_MIX ] ) ) );
-	glUniform1i( where( compositeShader, "AlphaModel" ), hooks.alphaModel );
-	glDrawArrays( GL_TRIANGLES, 0, 3 );
-
-	unbindTextureUnits( 2 );
-	glActiveTexture( GL_TEXTURE0 );
-	glUseProgram( 0 );
 	return true;
 }
 
@@ -485,6 +528,30 @@ FFResult NipkowPlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 	if( width <= 0 || height <= 0 || vao == 0 )
 		return FF_FAIL;
 
+	//The fleet's repeat guard: Resolume draws each instant two or more times
+	//(preview, output, thumbnails) with the same time, and an apparatus run
+	//per draw would turn the disc and fade the screen two or three times too
+	//fast. A repeat touches no clock state, so the next real draw's step is
+	//measured from the last real one. Before the unit is settled the raw
+	//step is compared unscaled: under kRepeatSeconds in either unit is a
+	//repeat.
+	bool repeat = false;
+	if( hostTime >= 0.0 && lastRawTime >= 0.0 && frameIndex > 0 && !hooks.repeatAdvances )
+	{
+		const double step = ( hostTime - lastRawTime ) * ( clockScale != 0.0 ? clockScale : 1.0 );
+		if( step >= 0.0 && step < kRepeatSeconds )
+			repeat = ++repeatRun <= kMaxRepeats;
+		else
+			repeatRun = 0;
+	}
+	if( repeat )
+	{
+		if( !render( input, hostViewport, pgl->HostFBO, width, height, 0, false ) )
+			return FF_FAIL;
+		++frameIndex;
+		return FF_SUCCESS;
+	}
+
 	UpdateClock();
 	if( settledJump )
 	{
@@ -505,7 +572,7 @@ FFResult NipkowPlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 	if( interval > 0 )
 		intervalMicros = interval;
 
-	if( !render( input, hostViewport, pgl->HostFBO, width, height, intervalMicros ) )
+	if( !render( input, hostViewport, pgl->HostFBO, width, height, intervalMicros, true ) )
 		return FF_FAIL;
 	++frameIndex;
 	return FF_SUCCESS;
@@ -514,6 +581,7 @@ FFResult NipkowPlugin::ProcessOpenGL( ProcessOpenGLStruct* pgl )
 //---------------------------------------------------------------------------
 FFResult NipkowPlugin::DeInitGL()
 {
+	ScopedGLState restore;
 	uniformCache.clear();
 	for( FFGLShader* s : { &tableShader, &exposureShader, &resampleShader, &compositeShader } )
 		s->FreeGLResources();

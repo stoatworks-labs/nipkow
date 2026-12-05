@@ -1,0 +1,97 @@
+{
+  "SW Nipkow": {
+    "uid": "NK01",
+    "kind": "effect",
+    "harvested_from": "Arena 7.29.0",
+    "params": [
+      {
+        "name": "Opacity",
+        "type": "kept"
+      },
+      {
+        "name": "Lines",
+        "type": "range",
+        "min": 8.0,
+        "max": 120.0,
+        "default": 30.0
+      },
+      {
+        "name": "Picture Rate",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6767162084579468
+      },
+      {
+        "name": "Scanner",
+        "type": "choice",
+        "options": [
+          "Drum",
+          "Disc"
+        ],
+        "default": "Drum",
+        "values": [
+          0.0,
+          1.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Bandwidth",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6595970392227173
+      },
+      {
+        "name": "Lamp",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.33666667342185974
+      },
+      {
+        "name": "Sync",
+        "type": "choice",
+        "options": [
+          "Locked",
+          "Hunting",
+          "Free"
+        ],
+        "default": "Hunting",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 1.0
+      },
+      {
+        "name": "Speed",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.550000011920929
+      },
+      {
+        "name": "Framing",
+        "type": "kept"
+      },
+      {
+        "name": "Persistence",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.41140809655189514
+      },
+      {
+        "name": "Frame",
+        "type": "kept"
+      },
+      {
+        "name": "Mix",
+        "type": "kept"
+      }
+    ]
+  }
+}
